@@ -9,10 +9,11 @@ def main(inputpath):
         freqs[i] += 1
 
     id_freqs = sorted([(i, f) for i, f in freqs.items()], key=lambda v: v[1])
+    id_freqs = [i for i, _ in id_freqs]
 
-    r = reduce(lambda x, y: x * y, [i for i, _ in id_freqs[-3:]])
+    r = reduce(lambda x, y: x * y, id_freqs[-3:])
     print(r)
-    r = reduce(lambda x, y: x * y, [i for i, _ in id_freqs[:3]])
+    r = reduce(lambda x, y: x * y, id_freqs[:3])
     print(r)
 
 
