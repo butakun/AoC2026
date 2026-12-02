@@ -12,18 +12,21 @@ def distance(instructions, steps):
 
 def main(instructions):
 
-    code = "roygbvroygbv"
+    colors = "roygbv"
+    farthest = colors[0] + colors[-1:0:-1]  # "rvbgyo"
+
+    colors2 = colors + colors
     steps = defaultdict(dict)
-    for i, c1 in enumerate(code[:6]):
-        for c2 in code[:6]:
-            d = code[i+1:].index(c2) + 1
+    for i, c1 in enumerate(colors):
+        for c2 in colors:
+            d = colors2[i+1:].index(c2) + 1
             steps[c1][c2] = d
     steps = dict(steps)
 
     print(distance(instructions, steps), instructions)
 
     best = ""
-    for char in "rvbgyo":
+    for char in farthest:
         count = instructions.count(char)
         best += char * count
     print(distance(best, steps), best)
