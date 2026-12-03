@@ -1,12 +1,13 @@
 import numpy as np
 
 
-def main(input):
-
-    with open(input) as f:
+def read(path):
+    with open(path) as f:
         forest = [[r == "#" for r in row.strip()] for row in f]
-        forest = np.array(forest)
+    return np.array(forest)
 
+
+def main(forest, callback=None):
     idim, jdim = forest.shape
 
     count = 0
@@ -40,6 +41,8 @@ def main(input):
 
                     print(f"{itl},{jtl} - {itr},{jtr} - {ibl},{jbl} - {ibr},{jbr}")
                     count += 1
+                    if callback:
+                        callback(((itl,jtl), (itr,jtr), (ibl,jbl), (ibr,jbr)))
     print(count)
 
 
@@ -48,4 +51,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("input")
     args = parser.parse_args()
-    main(args.input)
+    main(read(args.input))
