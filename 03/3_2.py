@@ -10,23 +10,27 @@ def main(input):
     idim, jdim = forest.shape
 
     count = 0
-    for i1 in range(idim):
-        for j1 in range(jdim):
-            if not forest[i1, j1]:
+    for itl in range(idim):
+        for jtl in range(jdim):
+            if not forest[itl, jtl]:
                 continue
-            for itr in range(i1, idim):
-                for jtr in range(j1+1, jdim):
+            for itr in range(itl, idim):
+                for jtr in range(jtl+1, jdim):
                     if not forest[itr, jtr]:
                         continue
-                    di = itr - i1
-                    dj = jtr - j1
-                    ibl = i1 + dj
-                    jbl = j1 - di
+                    # (di, dj) = vector from top-left to top-right
+                    di = itr - itl
+                    dj = jtr - jtl
+
+                    # (ibl, jbl) = bottom-left = top-left + (dj, -di)
+                    ibl = itl + dj
+                    jbl = jtl - di
                     if ibl < 0 or ibl >= idim or jbl < 0 or jbl >= jdim:
                         continue
                     if not forest[ibl, jbl]:
                         continue
 
+                    # (ibr, jbr) = bottom-right = bottom-left + (di, dj)
                     ibr = ibl + di
                     jbr = jbl + dj
                     if ibr < 0 or ibr >= idim or jbr < 0 or jbr >= jdim:
@@ -34,7 +38,7 @@ def main(input):
                     if not forest[ibr, jbr]:
                         continue
 
-                    print(f"{i1},{j1} - {itr},{jtr} - {ibl},{jbl} - {ibr},{jbr}")
+                    print(f"{itl},{jtl} - {itr},{jtr} - {ibl},{jbl} - {ibr},{jbr}")
                     count += 1
     print(count)
 
