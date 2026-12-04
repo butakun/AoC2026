@@ -3,16 +3,16 @@ def check(code, pat):
 
     ip = 0
     for c in code:
-        if c == pat[ip]:
-            ip += 1
+        if c == "?":
+            pass
+        elif c == pat[ip]:
+            pass
         elif pat[ip] == "?":
             pat[ip] = c
-            ip += 1
-        elif c == "?":
-            ip += 1
         else:
             return False, "".join(pat)
 
+        ip += 1
         if ip == len(pat):
             ip = 0
 
