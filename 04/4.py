@@ -1,48 +1,26 @@
-"""
-rgbrgbrgbr
-rgbrgbrgbr
-
-?rv
-?r?
-
-o??v? ??y
-o?yv? o?y
-
-??bg ?v??
-?vbg ?vb?
-
-rvbgrvbg
-
-??b?????
-bbbbbbbb
-
-???
-rrr
-"""
-
 def check(code, pat):
+    code = list(code)
+    pat = list(pat)
+
     ip = 0
     for ic, c in enumerate(code):
         if c == pat[ip]:
             ip += 1
             if ip == len(pat):
                 ip = 0
-            print(f"{ic=},{ip=},{pat=}")
         elif pat[ip] == "?":
-            pat = pat[:ip] + c + pat[ip+1:]
+            pat[ip] = c
             ip += 1
             if ip == len(pat):
                 ip = 0
-            print(f"{ic=},{ip=},{pat=}")
         elif c == "?":
             ip += 1
             if ip == len(pat):
                 ip = 0
-            print(f"{ic=},{ip=},{pat=}")
         else:
-            return False, pat, ic, ip
+            return False, "".join(pat)
 
-    return True, pat, None, None
+    return True, "".join(pat)
 
 
 def send(code):
@@ -50,9 +28,7 @@ def send(code):
 
     pat = "?"
     while True:
-        print(f"trying {pat=}")
-        ok, pat, ic, ip = check(code, pat)
-        print(ok, pat, ic, ip)
+        ok, pat = check(code, pat)
         if ok:
             break
         pat = "?" * (len(pat) + 1)
@@ -70,6 +46,11 @@ def main(input):
     for code in codes:
         pat = send(code)
         result += len(pat)
+    print(f"{result=}")
+
+    code = "".join(codes)
+    pat = send(code)
+    result = len(pat)
     print(f"{result=}")
 
 
