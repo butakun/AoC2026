@@ -1,24 +1,20 @@
 def check(code, pat):
-    code = list(code)
     pat = list(pat)
 
     ip = 0
-    for ic, c in enumerate(code):
+    for c in code:
         if c == pat[ip]:
             ip += 1
-            if ip == len(pat):
-                ip = 0
         elif pat[ip] == "?":
             pat[ip] = c
             ip += 1
-            if ip == len(pat):
-                ip = 0
         elif c == "?":
             ip += 1
-            if ip == len(pat):
-                ip = 0
         else:
             return False, "".join(pat)
+
+        if ip == len(pat):
+            ip = 0
 
     return True, "".join(pat)
 
@@ -26,12 +22,14 @@ def check(code, pat):
 def send(code):
     print(f"{code=}")
 
-    pat = "?"
+    code = list(code)
+
+    pat_ = "?"
     while True:
-        ok, pat = check(code, pat)
+        ok, pat = check(code, pat_)
         if ok:
             break
-        pat = "?" * (len(pat) + 1)
+        pat_ += "?"
 
     print(f"Found {pat=}")
     return pat
