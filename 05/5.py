@@ -1,34 +1,34 @@
-def tree(buttons, is_valid_and_leaf):
+def build_ops(buttons):
+    ops = []
+    for b in buttons:
+        if b.isdigit():
+            op = lambda value, b_int=int(b), b_=b: b_int if value == 0 else int(str(value) + b_)
+        elif b[0] == "*":
+            op = lambda value, b_=int(b[1]): value * b_
+        elif b[0] == "/":
+            op = lambda value, b_=int(b[1]): value // b_
+        elif b[1:3] == "->":
+            op = lambda value, s=b[0], d=b[3]: int(str(value).replace(s, d))
+        elif b == "oct":
+            op = lambda value: int(oct(value)[2:])
+        elif b == "bksp":
+            op = lambda value: 0 if value < 10 else int(str(value)[:-1])
+        else:
+            raise ValueError(b)
+        ops.append((b, op))
+
+    return ops
+
+
+def tree(ops, is_valid_and_leaf):
     visited = set()
     root = [0, 0, dict()]
     Q = [root]
     while Q:
         u = Q.pop(0)
         value, count, pushed = u
-        #print(f"{value=},{count=},{pushed=}")
-        for b in buttons:
-            if b.isdigit():
-                if value == 0:
-                    new_value = int(b)
-                else:
-                    new_value = int(str(value) + b)
-            elif b[0] == "*":
-                new_value = value * int(b[1])
-            elif b[0] == "/":
-                new_value = value // int(b[1])
-            elif b[1:3] == "->":
-                s = b[0]
-                d = b[3]
-                new_value = int(str(value).replace(s, d))
-            elif b == "oct":
-                new_value = int(oct(value)[2:])
-            elif b == "bksp":
-                if value < 10:
-                    new_value = 0
-                else:
-                    new_value = int(str(value)[:-1])
-            else:
-                raise ValueError(b)
+        for b, op in ops:
+            new_value = op(value)
 
             if new_value in visited:
                 continue
@@ -52,14 +52,15 @@ def main(input):
         buttons = [b[1:-1] for b in line.split()]
 
     print(buttons)
+    ops = build_ops(buttons)
 
     is_valid_and_leaf_1 = lambda value, count: (count <= 3, count == 3)
     is_valid_and_leaf_2 = lambda value, count: (value < 10000, False)
 
-    root, visited = tree(buttons, is_valid_and_leaf_1)
+    root, visited = tree(ops, is_valid_and_leaf_1)
     print(sum(visited))
 
-    root, visited = tree(buttons, is_valid_and_leaf_2)
+    root, visited = tree(ops, is_valid_and_leaf_2)
     print(sum(visited))
 
 
