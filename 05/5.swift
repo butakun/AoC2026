@@ -1,9 +1,9 @@
 import Foundation
 
-func buildOps(from buttons: [String]) throws -> [(button: String, op: (Int) -> Int)] {
-    var ops: [(button: String, op: (Int) -> Int)] = []
+func buildOps(from buttons: [String]) throws -> [(Int) -> Int] {
+    var ops: [(Int) -> Int] = []
     for b in buttons {
-        var op: ((Int) -> Int)
+        var op: (Int) -> Int
         if b.count == 1 && b.first?.isNumber == true {
             let bInt = Int(b)!
             let bStr = b
@@ -27,7 +27,7 @@ func buildOps(from buttons: [String]) throws -> [(button: String, op: (Int) -> I
         } else {
             continue
         }
-        ops.append((button: b, op: op))
+        ops.append(op)
     }
     return ops
 }
@@ -37,7 +37,7 @@ struct Node {
     var count: Int
 }
 
-func tree(ops: [(button: String, op: (Int) -> Int)], isValidAndLeaf: (Node) -> (Bool, Bool)) -> Set<Int> {
+func tree(ops: [(Int) -> Int], isValidAndLeaf: (Node) -> (Bool, Bool)) -> Set<Int> {
     var visited: Set<Int> = []
     let root = Node(value: 0, count: 0)
     var Q = [root]
@@ -45,7 +45,7 @@ func tree(ops: [(button: String, op: (Int) -> Int)], isValidAndLeaf: (Node) -> (
     while !Q.isEmpty {
         let u = Q.removeFirst()
         for op in ops {
-            let newValue = op.op(u.value)
+            let newValue = op(u.value)
             if visited.contains(newValue) {
                 continue
             }
