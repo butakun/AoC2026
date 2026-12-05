@@ -63,7 +63,6 @@ def main(input):
     print(sum(visited))
 
 
-
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
