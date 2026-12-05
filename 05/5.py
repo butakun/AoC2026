@@ -15,7 +15,7 @@ def build_ops(buttons):
             op = lambda value: 0 if value < 10 else int(str(value)[:-1])
         else:
             raise ValueError(b)
-        ops.append((b, op))
+        ops.append(op)
 
     return ops
 
@@ -27,7 +27,7 @@ def tree(ops, is_valid_and_leaf):
     while Q:
         u = Q.pop(0)
         value, count = u
-        for b, op in ops:
+        for op in ops:
             new_value = op(value)
 
             if new_value in visited:
@@ -40,7 +40,7 @@ def tree(ops, is_valid_and_leaf):
                     Q.append(new_node)
                 visited.add(new_value)
 
-    return root, visited
+    return visited
 
 
 def main(input):
@@ -55,10 +55,10 @@ def main(input):
     is_valid_and_leaf_1 = lambda value, count: (count <= 3, count == 3)
     is_valid_and_leaf_2 = lambda value, count: (value < 10000, False)
 
-    root, visited = tree(ops, is_valid_and_leaf_1)
+    visited = tree(ops, is_valid_and_leaf_1)
     print(sum(visited))
 
-    root, visited = tree(ops, is_valid_and_leaf_2)
+    visited = tree(ops, is_valid_and_leaf_2)
     print(sum(visited))
 
 
