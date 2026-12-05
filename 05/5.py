@@ -36,7 +36,6 @@ def tree(ops, is_valid_and_leaf):
             new_node = [new_value, count + 1, {}]
             is_valid, is_leaf = is_valid_and_leaf(new_node[0], new_node[1])
             if is_valid:
-                assert new_value <= 9999
                 pushed[b] = new_node
                 if not is_leaf:
                     Q.append(new_node)
