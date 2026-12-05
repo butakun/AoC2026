@@ -43,7 +43,7 @@ func tree(ops: [(Int) -> Int], isValidAndLeaf: (Node) -> (Bool, Bool)) -> Set<In
     var Q = [root]
 
     while !Q.isEmpty {
-        let u = Q.removeFirst()
+        let u = Q.removeLast()
         for op in ops {
             let newValue = op(u.value)
             if visited.contains(newValue) {

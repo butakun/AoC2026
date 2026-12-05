@@ -6,7 +6,7 @@ SRCS := 5.swift
 all: $(TARGET)
 
 $(TARGET): $(SRCS)
-	swiftc $(SRCS) -o $(TARGET) $(LDFLAGS)
+	swiftc -O $(SRCS) -o $(TARGET) $(LDFLAGS)
 
 clean:
 	-rm $(TARGET)
