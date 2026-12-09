@@ -4,28 +4,38 @@ from dijkstra import PriorityQueue
 
 
 def nswe(B, trace, i, j):
+    def mark_get(B_, trace_, i, j):
+        """
+        return trace_.get((i,j), B[i,j])
+        """
+        if (i, j) in trace_:
+            idx = trace_.index((i, j))
+            return trace_[idx+1]
+        else:
+            return str(B_[i, j])
+
     idim, jdim = B.shape
     N, S, W, E = -1, -1, -1, -1
     if i > 0:
-        t = trace.get((i-1, j), B[i-1, j])
+        t = mark_get(B, trace, i-1, j)
         if t == "|" or t == "F" or t == "7":
             N = 1
         elif t == ".":
             N = 0
     if i < idim-1:
-        t = trace.get((i+1, j), B[i+1, j])
+        t = mark_get(B, trace, i+1, j)
         if t == "|" or t == "L" or t == "J":
             S = 1
         elif t == ".":
             S = 0
     if j > 0:
-        t = trace.get((i, j-1), B[i, j-1])
+        t = mark_get(B, trace, i, j-1)
         if t == "-" or t == "L" or t == "F":
             W = 1
         elif t == ".":
             W = 0
     if j < jdim-1:
-        t = trace.get((i, j+1), B[i, j+1])
+        t = mark_get(B, trace, i, j+1)
         if t == "-" or t == "7" or t == "J":
             E = 1
         elif t == ".":
@@ -129,6 +139,24 @@ def is_allowed(B, trace, i, j, mark, debug=False):
     return False
 
 
+def Q_init(start_node):
+    # Q = deque([start_node])
+    Q = PriorityQueue()
+    Q_push(Q, start_node)
+    return Q
+
+
+def Q_push(Q, node):
+    # Q.append(node)
+    length = node[3]
+    Q.push(node, -length)
+
+
+def Q_pop(Q):
+    # return Q.popleft()
+    return Q.pop()
+
+
 def circuit(B):
     idim, jdim = B.shape
     B_ = B.copy()
@@ -137,11 +165,11 @@ def circuit(B):
     #max_length = 33
     print(f"{max_length=}")
 
-    start = (0, 0, B_[0, 0], 1, {(0, 0): B_[0, 0]}, None)
-    Q = deque([start])
+    start = (0, 0, str(B_[0, 0]), 1, ((0, 0), str(B_[0, 0])), None)
+    Q = Q_init(start)
     max_length_so_far = 0
     while Q:
-        u = Q.popleft()
+        u = Q_pop(Q)
 
         i, j, mark, length, trace, came_from = u
 
@@ -181,21 +209,21 @@ def circuit(B):
             if ii == start[0] and jj == start[1] and length < max_length - 1:
                 continue
 
-            exists = B_[ii, jj]
+            exists = str(B_[ii, jj])
             if exists == "#":
                 ii_jj_done.add((ii, jj))
                 continue
 
-            new_trace = trace.copy()
+            new_trace = list(trace)
 
             if exists != ".":
-                new_trace[(ii, jj)] = exists
-                Q.appendleft((ii, jj, exists, length+1, new_trace, u))
+                new_trace.extend([(ii, jj), exists])
+                Q_push(Q, (ii, jj, exists, length+1, tuple(new_trace), u))
                 ii_jj_done.add((ii, jj))
                 continue
 
             assert exists == "."
-            new_trace[(ii, jj)] = next_mark
+            new_trace.extend([(ii, jj), next_mark])
 
             debug = False and (i == 4 and j == 2)
             if debug:
@@ -203,11 +231,11 @@ def circuit(B):
             if exists == next_mark or (exists == "." and is_allowed(B_, new_trace, ii, jj, next_mark, debug)):
                 if debug:
                     print(f"DEBUG:NB:  ALLOWED")
-                Q.appendleft((ii, jj, next_mark, length+1, new_trace, u))
+                Q_push(Q, (ii, jj, next_mark, length+1, tuple(new_trace), u))
             elif exists != ".":
                 if debug:
                     print(f"DEBUG:NB:  EXISTING {exists=}")
-                Q.appendleft((ii, jj, exists, length+1, new_trace, u))
+                Q_push(Q, (ii, jj, exists, length+1, tuple(new_trace), u))
             else:
                 if debug:
                     print(f"DEBUG:NB:candidate {ii=},{jj=},{next_mark=} discarded")
