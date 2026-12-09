@@ -1,4 +1,36 @@
+from collections import deque
 import numpy as np
+from dijkstra import PriorityQueue
+
+
+def nswe(B, trace, i, j):
+    idim, jdim = B.shape
+    N, S, W, E = -1, -1, -1, -1
+    if i > 0:
+        t = trace.get((i-1, j), B[i-1, j])
+        if t == "|" or t == "F" or t == "7":
+            N = 1
+        elif t == ".":
+            N = 0
+    if i < idim-1:
+        t = trace.get((i+1, j), B[i+1, j])
+        if t == "|" or t == "L" or t == "J":
+            S = 1
+        elif t == ".":
+            S = 0
+    if j > 0:
+        t = trace.get((i, j-1), B[i, j-1])
+        if t == "-" or t == "L" or t == "F":
+            W = 1
+        elif t == ".":
+            W = 0
+    if j < jdim-1:
+        t = trace.get((i, j+1), B[i, j+1])
+        if t == "-" or t == "7" or t == "J":
+            E = 1
+        elif t == ".":
+            E = 0
+    return N, S, W, E
 
 
 def repair(B):
@@ -75,6 +107,122 @@ def cost(B):
     return total
 
 
+def is_allowed(B, trace, i, j, mark, debug=False):
+    assert mark != "." or mark != "#"
+
+    N, S, W, E = nswe(B, trace, i, j)
+    if debug:
+        print(f"DEBUG: {N=},{S=},{W=},{E=}")
+
+    if mark == "|" and (N >= 0 and S >= 0 and W <= 0 and E <= 0):
+        return True
+    elif mark == "-" and (W >= 0 and E >= 0 and N <= 0 and S <= 0):
+        return True
+    elif mark == "J" and (N >= 0 and W >= 0 and S <= 0 and E <= 0):
+        return True
+    elif mark == "L" and (N >= 0 and E >= 0 and S <= 0 and W <= 0):
+        return True
+    elif mark == "7" and (S >= 0 and W >= 0 and N <= 0 and E <= 0):
+        return True
+    elif mark == "F" and (S >= 0 and E >= 0 and N <= 0 and W <= 0):
+        return True
+    return False
+
+
+def circuit(B):
+    idim, jdim = B.shape
+    B_ = B.copy()
+
+    max_length = (B_ != "#").sum()
+    #max_length = 33
+    print(f"{max_length=}")
+
+    start = (0, 0, B_[0, 0], 1, {(0, 0): B_[0, 0]}, None)
+    Q = deque([start])
+    max_length_so_far = 0
+    while Q:
+        u = Q.popleft()
+
+        i, j, mark, length, trace, came_from = u
+
+        if length == max_length:
+            goal = u
+            break
+
+        if length > max_length_so_far:
+            goal = u
+            max_length_so_far = length
+            #print(f"{max_length_so_far=}, {i=}, {j=}, {mark=}")
+
+        #print(f"{i=},{j=},{mark=},{length=}<{max_length}")
+        if mark == "|":
+            candidates = [(i+1,j,"|"), (i+1,j,"J"), (i+1,j,"L"), (i-1,j,"|"), (i-1,j,"7"), (i-1,j,"F")]
+        elif mark == "-":
+            candidates = [(i,j-1,"-"), (i,j-1,"L"), (i,j-1,"F"), (i,j+1,"-"), (i,j+1,"J"), (i,j+1,"7")]
+        elif mark == "J":
+            candidates = [(i,j-1,"-"), (i,j-1,"L"), (i,j-1,"F"), (i-1,j,"|"), (i-1,j,"7"), (i-1,j,"F")]
+        elif mark == "L":
+            candidates = [(i,j+1,"-"), (i,j+1,"J"), (i,j+1,"7"), (i-1,j,"|"), (i-1,j,"7"), (i-1,j,"F")]
+        elif mark == "7":
+            candidates = [(i,j-1,"-"), (i,j-1,"L"), (i,j-1,"F"), (i+1,j,"|"), (i+1,j,"J"), (i+1,j,"L")]
+        elif mark == "F":
+            candidates = [(i+1,j,"|"), (i+1,j,"J"), (i+1,j,"L"), (i,j+1,"-"), (i,j+1,"J"), (i,j+1,"7")]
+        else:
+            raise ValueError(f"{mark=}")
+
+        ii_jj_done = set()
+        for ii, jj, next_mark in candidates:
+            if (ii, jj) in ii_jj_done:
+                continue
+            if ii < 0 or ii >= idim or jj < 0 or jj >= jdim:
+                continue
+            if (ii, jj) in trace:
+                continue
+            if ii == start[0] and jj == start[1] and length < max_length - 1:
+                continue
+
+            exists = B_[ii, jj]
+            if exists == "#":
+                ii_jj_done.add((ii, jj))
+                continue
+
+            new_trace = trace.copy()
+
+            if exists != ".":
+                new_trace[(ii, jj)] = exists
+                Q.appendleft((ii, jj, exists, length+1, new_trace, u))
+                ii_jj_done.add((ii, jj))
+                continue
+
+            assert exists == "."
+            new_trace[(ii, jj)] = next_mark
+
+            debug = False and (i == 4 and j == 2)
+            if debug:
+                print(f"DEBUG:NB: {ii=},{jj=},{next_mark=}")
+            if exists == next_mark or (exists == "." and is_allowed(B_, new_trace, ii, jj, next_mark, debug)):
+                if debug:
+                    print(f"DEBUG:NB:  ALLOWED")
+                Q.appendleft((ii, jj, next_mark, length+1, new_trace, u))
+            elif exists != ".":
+                if debug:
+                    print(f"DEBUG:NB:  EXISTING {exists=}")
+                Q.appendleft((ii, jj, exists, length+1, new_trace, u))
+            else:
+                if debug:
+                    print(f"DEBUG:NB:candidate {ii=},{jj=},{next_mark=} discarded")
+
+    print(f"{len(Q)=}")
+    print(f"{goal=}")
+
+    u = goal
+    while u:
+        i, j, mark, _, _, u = u
+        B_[i, j] = mark
+
+    return goal, B_
+
+
 def main(input):
     with open(input) as f:
         board = np.array([list(l.strip()) for l in f])
@@ -82,8 +230,12 @@ def main(input):
 
     repair(board)
     print(board)
-
     print(cost(board))
+
+    goal, B_ = circuit(board)
+    print(B_)
+
+    print(cost(B_))
 
 if __name__ == "__main__":
     import argparse
