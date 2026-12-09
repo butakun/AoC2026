@@ -139,22 +139,29 @@ def is_allowed(B, trace, i, j, mark, debug=False):
     return False
 
 
+def is_no_hope(B, trace):
+    pass
+
 def Q_init(start_node):
-    # Q = deque([start_node])
+    Q = deque([start_node])
+    """
     Q = PriorityQueue()
     Q_push(Q, start_node)
+    """
     return Q
 
 
 def Q_push(Q, node):
-    # Q.append(node)
+    Q.append(node)
+    """
     length = node[3]
     Q.push(node, -length)
+    """
 
 
 def Q_pop(Q):
-    # return Q.popleft()
-    return Q.pop()
+    return Q.popleft()
+    #return Q.pop()
 
 
 def circuit(B):
@@ -168,6 +175,7 @@ def circuit(B):
     start = (0, 0, str(B_[0, 0]), 1, ((0, 0), str(B_[0, 0])), None)
     Q = Q_init(start)
     max_length_so_far = 0
+    save_timer = 0
     while Q:
         u = Q_pop(Q)
 
@@ -180,7 +188,18 @@ def circuit(B):
         if length > max_length_so_far:
             goal = u
             max_length_so_far = length
-            #print(f"{max_length_so_far=}, {i=}, {j=}, {mark=}")
+            print(f"{max_length_so_far=}, {i=}, {j=}, {mark=}")
+            """
+            if length >= 2321:
+                dump(B, goal[4], "best_so_far.txt")
+                print("saved best_so_far")
+            """
+        else:
+            save_timer += 1
+            if save_timer > 10000:
+                dump(B, goal[4], "best_so_far.txt")
+                print("saved best_so_far")
+                save_timer = 0
 
         #print(f"{i=},{j=},{mark=},{length=}<{max_length}")
         if mark == "|":
@@ -251,6 +270,19 @@ def circuit(B):
     return goal, B_
 
 
+def dump(B, trace, path):
+    B_ = B.copy()
+    if trace:
+        trace = list(trace)
+        while trace:
+            i, j = trace.pop(0)
+            mark = trace.pop(0)
+            B_[i, j] = mark
+
+    with open(path, "w") as f:
+        for l in B_.tolist():
+            print("".join(l), file=f)
+
 def main(input):
     with open(input) as f:
         board = np.array([list(l.strip()) for l in f])
@@ -259,6 +291,8 @@ def main(input):
     repair(board)
     print(board)
     print(cost(board))
+
+    dump(board, None, "repaired.txt")
 
     goal, B_ = circuit(board)
     print(B_)
