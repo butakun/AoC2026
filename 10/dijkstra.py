@@ -1,5 +1,6 @@
 import logging
 import math
+import logging
 import heapq
 from collections import defaultdict, deque
 import itertools
@@ -75,7 +76,9 @@ def dijkstra(G, src, f_is_goal, with_weight=False, debug_freq=-1):
         iter += 1
         assert u is not None
 
-        print(f"dijk:{u=}")
+        if debug_freq > 0 and iter % debug_freq == 0:
+            logging.debug(f"iter {iter}: {best_distance=}")
+
         if f_is_goal(u):
             d = D[u]
             if best_distance is None or d < best_distance:
@@ -103,4 +106,62 @@ def dijkstra(G, src, f_is_goal, with_weight=False, debug_freq=-1):
     logger.debug(f"{best_distance=}")
     path = backtrack(best, came_from)
     path.reverse()
-    return path, best_distance, D
+    return path, best_distance
+
+
+def a_star(G, src, f_is_goal, debug_freq=-1, vis_logger=None):
+    pq = PriorityQueue()
+    came_from = {src: None}
+
+    gScore = defaultdict(lambda:math.inf)
+    fScore = defaultdict(lambda:math.inf)
+    
+    gScore[src] = 0
+    fScore[src] = G.HFunc(src)
+
+    dest = None
+    g_best = 0
+    pq.push(src, priority=fScore[src])
+    iter = 0
+    while True:
+        try:
+            u = pq.pop()
+        except IndexError:
+            break
+        iter += 1
+
+        if debug_freq > 0 and iter % debug_freq == 0:
+            logging.debug(f"iter {iter}: {g_best}, gScore[u] = {gScore[u]}, fScore[u] = {fScore[u]}")
+        if vis_logger:
+            vis_logger.inspecting(iter, u)
+
+        if f_is_goal(u):
+            logging.debug(f"reached dest {u}")
+            dest = u
+            if vis_logger:
+                vis_logger.goal_reached(iter, dest, came_from, gScore[dest])
+            break
+
+        for v, weight in G[u]:
+            g_temp = gScore[u] + weight
+            if g_temp < g_best:
+                g_best = g_temp
+            if g_temp < gScore[v]:
+                f_temp = g_temp + G.HFunc(v)
+                gScore[v] = g_temp
+                fScore[v] = f_temp
+                came_from[v] = u
+                pq.push(v, priority=f_temp)
+                if vis_logger:
+                    vis_logger.found_better(iter, v, came_from, g_temp)
+
+    assert dest is not None
+    path = [dest]
+    while True:
+        prev = came_from[path[-1]]
+        if prev is None:
+            break
+        path.append(prev)
+
+    path.reverse()
+    return path, gScore[dest]
