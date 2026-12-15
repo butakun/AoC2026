@@ -1,5 +1,5 @@
 from collections import defaultdict
-from itertools import combinations
+from itertools import combinations, pairwise
 import numpy as np
 from dijkstra import dijkstra
 
@@ -40,101 +40,92 @@ class Room:
         return L, R, U, D
 
 
-class RecursiveRoom:
-    """
-    position: [(n1, i, j), (n2, i, j), ...] (i, j) on single-letter room "n1" , and so on
-    """
-    def __init__(self, M, paths):
-        self.M = M 
-        self.paths = paths  # (LRUD, distances between two sides of each element of M)
+class MundaneRoom:
+    def __init__(self, room, T):
+        self.G = room # e.g., [[9t99], [t929], ..., [22tt]]
+        self.T = T 
 
     def __getitem__(self, u):
-        M = self.M
-        idim, jdim = M.shape
+        T = self.T
+        G = self.G
+        idim, jdim = G.shape
         i, j, side = u  # (i, j) element and on side side, where side is 0|1|2|3 (L|R|U|D)
-        src = M[i, j]
-        lrud_s, dists_s = self.paths[src]
-
+        C = str(G[i, j])
+        t = T[(C, side)]
         vv = []
-        # movements between one edge of an element to its neighboring element, so dist = 1
-        if j > 0 and side == 0:  # i'm on side L
-            dst = M[i, j-1]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[1] == lrud_s[0]:  # dst_R <- src_L connected
-                vv.append(((i, j-1, 1), 1)) 
-        if j < jdim - 1 and side == 1: # i'm on side R
-            dst = M[i, j+1]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[0] == lrud_s[1]:  # dst_L <- src_R connected
+        if side == 0:
+            if j > 0:
+                D = str(G[i, j-1])
+                vv.append(((i, j-1, 1), 1))
+            if (d := t[(C, 1)]) is not None:
+                vv.append(((i, j, 1), d))
+            if (d := t[(C, 2)]) is not None:
+                vv.append(((i, j, 2), d))
+            if (d := t[(C, 3)]) is not None:
+                vv.append(((i, j, 3), d))
+        elif side == 1:
+            if j < jdim-1:
+                D = G[i, j+1]
                 vv.append(((i, j+1, 0), 1))
-        if i > 0 and side == 2:  # i'm on side U
-            dst = M[i-1, j]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[3] == lrud_s[2]:  # dst_D <- src_U connected
+            if (d := t[(C, 0)]) is not None:
+                vv.append(((i, j, 0), d))
+            if (d := t[(C, 2)]) is not None:
+                vv.append(((i, j, 2), d))
+            if (d := t[(C, 3)]) is not None:
+                vv.append(((i, j, 3), d))
+        elif side == 2:
+            if i > 0:
+                D = str(G[i-1, j])
                 vv.append(((i-1, j, 3), 1))
-        if i < idim - 1 and side == 3: # i'm on side D
-            dst = M[i+1, j]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[2] == lrud_s[3]:  # dst_U <- src_D connected
+            if (d := t[(C, 0)]) is not None:
+                vv.append(((i, j, 0), d))
+            if (d := t[(C, 1)]) is not None:
+                vv.append(((i, j, 1), d))
+            if (d := t[(C, 3)]) is not None:
+                vv.append(((i, j, 3), d))
+        elif side == 3:
+            if i < idim-1:
+                D = str(G[i+1, j])
                 vv.append(((i+1, j, 2), 1))
-
-        # movements withint an element, to one edge to another
-        for side_d in [0, 1, 2, 3]:
-            if side_d == side:
-                continue
-            if (d := dists_s[side_d]) is not None:
-                vv.append(((i, j, side_d), d))
-
+            if (d := t[(C, 0)]) is not None:
+                vv.append(((i, j, 0), d))
+            if (d := t[(C, 1)]) is not None:
+                vv.append(((i, j, 1), d))
+            if (d := t[(C, 2)]) is not None:
+                vv.append(((i, j, 2), d))
         return vv
 
-def build_room_transitions(R):
-    names = list(R.keys())
+    def __contains__(self, u):
+        return True
 
-    # node = (name, side)
-    # node: [
-    #   (distL, distR, distU, distD),
-    #   dist{dst: dist, ...}, {dst: dist, ...}, {dst: dist, ...}, {dst: dist, ...}
-    #   ] # (internal transitions) (LRUD)
+    def is_goal_L(self, u):
+        i, j, side = u
+        return j == 0 and side == 0
 
-    name = names[0]
-    side = 0
-    src = (name, side)
-    lrud_s, dist_s = R[name]
+    def is_goal_R(self, u):
+        idim, jdim = self.G.shape
+        i, j, side = u
+        return j == jdim - 1 and side == 1
 
-    # movements within an element, to one edge to another
-    for side_d in [0, 1, 2, 3]:
-        if side_d == side_s:
-            continue
-        if (d := dists_s[side_d]) is not None:
-            internal[side_d] = d
+    def is_goal_U(self, u):
+        i, j, side = u
+        return i == 0 and side == 2
 
-    for side_s, side_d in [(0, 1), (1, 0), (2, 3), (3, 2)]:  # LRUD
-        # movements between one edge of an element to its neighboring element, so dist = 1
-        if side_s == 0:  # i'm on side L
-            dst = M[i, j-1]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[1] == lrud_s[0]:  # dst_R <- src_L connected
-                vv.append(((i, j-1, 1), 1)) 
-        if j < jdim - 1 and side == 1: # i'm on side R
-            dst = M[i, j+1]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[0] == lrud_s[1]:  # dst_L <- src_R connected
-                vv.append(((i, j+1, 0), 1))
-        if i > 0 and side == 2:  # i'm on side U
-            dst = M[i-1, j]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[3] == lrud_s[2]:  # dst_D <- src_U connected
-                vv.append(((i-1, j, 3), 1))
-        if i < idim - 1 and side == 3: # i'm on side D
-            dst = M[i+1, j]
-            lrud_d, dist_d = self.paths[dst]
-            if lrud_d[2] == lrud_s[3]:  # dst_U <- src_D connected
-                vv.append(((i+1, j, 2), 1))
-
-    pass
+    def is_goal_D(self, u):
+        idim, jdim = self.G.shape
+        i, j, side = u
+        return i == idim - 1 and side == 3
 
 
-def build_transitions(M):
+class RecursiveRoom:
+    def __init__(self, level):
+        self.level = level
+
+
+PASSAGE_INDEX2LABEL = {0:"LR", 1:"UD", 2:"LU", 3:"LD", 4:"RU", 5:"RD"}
+PASSAGE_LABEL2INDEX = {v: k for k, v in PASSAGE_INDEX2LABEL.items()}
+
+def build_internal_transitions(M):
     #      \| /
     #       D3
     #       |  
@@ -146,6 +137,7 @@ def build_transitions(M):
     #       |  
     #       D2  
     #      /| \
+    # N.B. C0->D1 will be ignored, probably needed for east-west passages.
     CC = list(M.keys())  # all the rooms
 
     # Mundane distance order
@@ -166,10 +158,11 @@ def build_transitions(M):
         T[(C, 3)][(C, 1)] = distances[RD]
         T[(C, 3)][(C, 2)] = distances[UD]
         for D in CC:
-            T[(C, 0)][(D, 1)] = 1
-            T[(C, 1)][(D, 0)] = 1
-            T[(C, 2)][(D, 3)] = 1
-            T[(C, 3)][(D, 2)] = 1
+            pass
+            #T[(C, 0)][(D, 1)] = 1
+            #T[(C, 1)][(D, 0)] = 1
+            #T[(C, 2)][(D, 3)] = 1
+            #T[(C, 3)][(D, 2)] = 1
     return T
 
 
@@ -215,6 +208,9 @@ def mundane_transitions(rooms):
     return M
 
 
+def expand_recursive_room(R1):
+    idim, jdim = R1.shape
+
 def dump(g):
     for l in g:
         print("".join(l))
@@ -244,13 +240,119 @@ def main(input):
             rooms[name] = (np.array(rec), np.array(mun))
             f.readline()
 
+    names = list(rooms.keys())
+
     M = mundane_transitions(rooms)
-    T = build_transitions(M)
+    idim, jdim = next(iter(rooms.values()))[1].shape
+    print(f"Each room ({idim}x{jdim}) allows the following transitions. (lr, ud, lu, ld, ru, rd)")
+    for i, (name, (_, distances)) in enumerate(M.items()):
+        print(f"{i}: Room {name}: {distances}")
+
+    # Recursive, level=0 (no recursion)
+    print("Internal transition for each mundane room")
+    T = build_internal_transitions(M)
     for u, vv in T.items():
         for v, d in vv.items():
             print(f"{u}->{v} = {d}")
 
-    start = (0, 0, 0)  # i, j, level (0 = initial map)
+    level = 0
+    R = [defaultdict(dict) for i in range(9)]
+    for name in rooms:
+        print(f"Room {name} ***")
+        G = MundaneRoom(rooms[name][0], T)
+
+        start_itor_L = lambda: ((i, 0, 0) for i in range(idim))
+        start_itor_U = lambda: ((0, j, 2) for j in range(jdim))
+        start_itor_D = lambda: ((idim-1, j, 3) for j in range(jdim))
+        for itor, is_goal, label in [
+                (start_itor_L, G.is_goal_R, "LR"),
+                (start_itor_U, G.is_goal_D, "UD"),
+                (start_itor_L, G.is_goal_U, "LU"),
+                (start_itor_L, G.is_goal_D, "LD"),
+                (start_itor_U, G.is_goal_R, "RU"),
+                (start_itor_D, G.is_goal_R, "RD")
+                ]:
+
+            min_distance = np.inf
+            min_path = None
+            for start in itor():
+                path, distance = dijkstra(G, start, is_goal, with_weight=True)
+                if distance and distance < min_distance:
+                    min_distance = distance
+                    min_path = path
+            if min_path:
+                path_ = []
+                for u, v in pairwise(min_path):
+                    iu, ju, su = u
+                    iv, jv, sv = v
+                    vv_ = G[u]
+                    d = [d for v_, d in vv_ if v_ == v][0]
+                    susv = (su, sv)
+                    if (iu, ju) == (iv, jv):
+                        if  susv == (0, 1) or susv == (1, 0):
+                            passage = "LR"
+                        elif susv == (2, 3) or susv == (3, 2):
+                            passage = "UD"
+                        elif susv == (0, 2) or susv == (2, 0):
+                            passage = "LU"
+                        elif susv == (0, 3) or susv == (3, 0):
+                            passage = "LD"
+                        elif susv == (2, 1) or susv == (1, 2):
+                            passage = "RU"
+                        elif susv == (3, 1) or susv == (1, 3):
+                            passage = "RD"
+                        else:
+                            raise ValueError(f"{u}-{v}")
+                        node = (str(G.G[iu,ju]), passage)
+                        path_.append(node)
+                path_str = "-".join([f"{rom}({passage}))" for rom, passage in path_])
+                R[level][name][label] = (min_distance, path_)
+
+                print(f"{label}:best path: dist={min_distance}, {min_path[0]}->{min_path[-1]} | {path_str}")
+            else:
+                print(f"{label}:no passage")
+
+    for k, vv in R[level].items():
+        print(f"{level=}:{k}: {vv}")
+
+    # Recursion
+    def recursive_passage(level, room, passage):
+        """e.g., level = 1, room = "K", passage = "LU" """
+        if level == 8:
+            try:
+                d = R[0][room][passage][0]
+            except KeyError:
+                raise KeyError(f"{room=}, {passage=}, {R[0][room]=}")
+            print(f"returnning mundane distane: {level=}, {room=}, {passage=}, {d=}")
+            return d
+
+        if room in R[level] and passage in R[level][room]:
+            print(f"{level=},{room=},{passage=} already computed = {R[level][room][passage]=}")
+            return R[level][room][passage][0]
+
+        path = R[0][room][passage][1]
+
+        total_distance = 0
+        for room_, passage_ in path:
+            d = recursive_passage(level + 1, room_, passage_)
+            total_distance += d
+            print(f"computed {room_=} of {room=} at {level=}, {passage_=}, {d=}")
+        total_distance += len(path) - 1
+
+        R[level][room][passage] = (total_distance, path)
+
+        return total_distance
+
+    print("\n**** RECURSION ****\n")
+    _, path0 = R[0]["T"]["LR"]
+
+    total = 0
+    for room, passage in path0:
+        d = recursive_passage(1, room, passage)
+        total += d
+        print(f"1:{room}({passage}) {d=}")
+    total += len(path0) - 1
+    print(total)
 
 
 if __name__ == "__main__":
